@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RTMS | Supervisor Platinum v2026.5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap');
+        :root { --gold: #d4af37; --gold-br: #f9d976; --bg: #0a0a0c; --card: #16161a; }
+        
+        /* EXE Application Environment Settings */
+        * { user-select: none; -webkit-user-drag: none; outline: none; }
+        input, select { user-select: text; }
+
+        body { 
+            background: var(--bg); 
+            color: #e2e8f0; 
+            font-family: 'Outfit', sans-serif; 
+            overflow: hidden; 
+            height: 100vh; 
+            width: 100vw; 
+            margin: 0;
+        }
+
+        #main-dashboard { 
+            display: grid; 
+            grid-template-columns: 280px 1fr; 
+            height: 100vh; 
+            width: 100vw; 
+        }
+
+        .glass { background: var(--card); border: 1px solid rgba(212, 175, 55, 0.15); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .sidebar-btn { width: 100%; padding: 14px; border-radius: 12px; display: flex; align-items: center; gap: 15px; transition: 0.3s; opacity: 0.5; color: white; cursor: pointer; border: 1px solid transparent; }
+        .sidebar-btn.active { background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(0,0,0,0)); opacity: 1; color: var(--gold-br); border: 1px solid rgba(212, 175, 55, 0.3); }
+        
+        .table-container { height: calc(100vh - 280px); overflow-y: auto; border-radius: 16px; background: rgba(0,0,0,0.2); }
+        thead th { position: sticky; top: 0; background: #1c1c21; z-index: 20; padding: 15px; text-transform: uppercase; font-size: 11px; color: var(--gold); border-bottom: 2px solid var(--gold); }
+        tbody td { padding: 12px 15px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 13px; }
+        
+        input, select { background: #000; color: white; border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 8px; padding: 10px; font-size: 12px; }
+        .status-badge { padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 10px; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 10px; }
+    </style>
+</head>
+<body onload="startTime()">
+
+<div id="login-screen" class="h-screen flex items-center justify-center bg-black fixed inset-0 z-[100]">
+    <div class="glass p-12 rounded-[40px] w-[400px] text-center border-t-4 border-t-[#d4af37]">
+        <h1 class="text-5xl font-black text-white tracking-tighter mb-2">RTMS<span class="text-[#d4af37]">.</span></h1>
+        <p class="text-[10px] text-gray-500 uppercase tracking-[0.4em] mb-10 font-bold">Elite Management Suite</p>
+        <div class="space-y-4 mb-8">
+            <input type="text" id="admUser" placeholder="Access ID" class="w-full text-center py-4 rounded-2xl">
+            <input type="password" id="admPass" placeholder="Security Token" class="w-full text-center py-4 rounded-2xl">
+        </div>
+        <button onclick="handleAdminLogin()" class="w-full bg-[#d4af37] text-black py-4 rounded-2xl font-black hover:scale-105 transition-transform uppercase">Authorize</button>
+    </div>
+</div>
+
+<div id="main-dashboard" class="hidden">
+    <aside class="glass m-4 rounded-[30px] p-6 flex flex-col">
+        <div class="mb-10 px-4">
+            <h2 class="text-3xl font-black text-white tracking-tighter">RTMS<span class="text-[#d4af37]">.</span></h2>
+            <div id="sync-timer" class="text-[11px] text-[#d4af37] font-mono mt-1 opacity-70"></div>
+        </div>
+        <nav class="space-y-2 flex-1">
+            <button onclick="showSection('live-mon')" id="nav-live-mon" class="sidebar-btn active"><i class="fas fa-bolt"></i> Live Floor</button>
+            <button onclick="showSection('master-reps')" id="nav-master-reps" class="sidebar-btn"><i class="fas fa-history"></i> Archive</button>
+            <button onclick="showSection('roster-ctrl')" id="nav-roster-ctrl" class="sidebar-btn"><i class="fas fa-users-cog"></i> Directory</button>
+        </nav>
+        <button onclick="location.reload()" class="sidebar-btn text-red-500 opacity-100 hover:bg-red-500/10 mt-auto"><i class="fas fa-power-off"></i> Logout</button>
+    </aside>
+
+    <main class="p-8 overflow-hidden relative">
+        
+        <section id="live-mon" class="section-panel space-y-6">
+            <div class="flex justify-between items-end">
+                <h3 class="text-4xl font-black text-white uppercase tracking-tighter">Active Signals</h3>
+                <div class="flex gap-3">
+                    <button onclick="manualCleanUp()" class="bg-white/5 border border-white/10 px-6 py-3 rounded-xl text-xs font-bold uppercase">Purge Feed</button>
+                    <button onclick="exportTableToCSV('live-status-table')" class="bg-[#d4af37] text-black px-6 py-3 rounded-xl text-xs font-bold uppercase">Export Live</button>
+                </div>
+            </div>
+            <div class="table-container glass p-2">
+                <table class="w-full text-left" id="live-status-table">
+                    <thead><tr><th>ID</th><th>Operative</th><th>LOB</th><th>Manager</th><th>Status</th><th>Duration</th><th>Action</th></tr></thead>
+                    <tbody id="live-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="master-reps" class="section-panel hidden space-y-4">
+            <div class="flex justify-between items-end">
+                <h3 class="text-4xl font-black text-white uppercase tracking-tighter">Historical Archive</h3>
+            </div>
+            <div class="glass p-4 rounded-2xl flex flex-wrap gap-4 items-center">
+                <input type="date" id="filter-date" onchange="pullMasterLogs()">
+                <input type="text" id="filter-eid" placeholder="Operative ID..." oninput="pullMasterLogs()" class="w-32">
+                <select id="log-view-type" onchange="pullMasterLogs()">
+                    <option value="raw">Raw Activity</option>
+                    <option value="summary">Daily Summary</option>
+                </select>
+                <button onclick="pullMasterLogs()" class="bg-[#d4af37] text-black px-4 py-2 rounded-lg text-xs font-bold uppercase">Refresh</button>
+                <button onclick="exportTableToCSV('master-table')" class="bg-white/10 px-4 py-2 rounded-lg text-xs font-bold">CSV</button>
+            </div>
+            <div class="table-container glass p-2">
+                <table class="w-full text-left" id="master-table">
+                    <thead id="master-thead"></thead>
+                    <tbody id="master-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="roster-ctrl" class="section-panel hidden space-y-6">
+            <h3 class="text-4xl font-black text-white uppercase tracking-tighter">Directory Control</h3>
+            <div class="grid grid-cols-12 gap-6 h-[75vh]">
+                <div class="col-span-4 space-y-4">
+                    <div class="glass p-6 rounded-[24px] border-l-4 border-l-[#d4af37]">
+                        <h4 class="text-xs font-bold text-[#d4af37] uppercase mb-4">Register Agent</h4>
+                        <div class="space-y-3">
+                            <input type="text" id="q-id" placeholder="Employee ID" class="w-full">
+                            <input type="text" id="q-name" placeholder="Full Name" class="w-full">
+                            <input type="text" id="q-am" placeholder="Manager" class="w-full">
+                            <input type="password" id="q-pass" placeholder="Password" class="w-full">
+                            <button onclick="quickAddUser()" class="w-full bg-[#d4af37] text-black py-3 rounded-xl font-bold uppercase text-xs">Authorize Agent</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-span-8 glass p-6 rounded-[24px] flex flex-col overflow-hidden">
+                    <div class="overflow-y-auto">
+                        <table class="w-full text-left">
+                            <thead><tr><th>ID</th><th>Name</th><th>Manager</th><th class="text-right">Action</th></tr></thead>
+                            <tbody id="user-list-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // --- DATABASE CONFIG ---
+    const firebaseConfig = { 
+        apiKey: "AIzaSyDZTs3yulLHfD5JWGY9p1dg5zYPsa9c4FY", 
+        authDomain: "test-692d0.firebaseapp.com", 
+        databaseURL: "https://test-692d0-default-rtdb.europe-west1.firebasedatabase.app", 
+        projectId: "test-692d0"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    let userMap = {};
+
+    // --- AUTHENTICATION ---
+    function handleAdminLogin() {
+        if(document.getElementById('admUser').value === "Admin" && document.getElementById('admPass').value === "Prashant$16") {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-dashboard').classList.remove('hidden');
+            initEngine();
+        } else alert("Denied");
+    }
+
+    async function initEngine() {
+        await refreshUserMap();
+        startLiveListener();
+    }
+
+    async function refreshUserMap() { 
+        const snap = await db.ref('supervisor/accounts').once('value'); 
+        userMap = snap.val() || {}; 
+    }
+
+    // --- LIVE FEED (WITH LOB) ---
+    function startLiveListener() {
+        db.ref('supervisor/status').on('value', snap => {
+            const statusData = snap.val() || {};
+            renderLiveTable(statusData);
+        });
+    }
+
+    function renderLiveTable(st) {
+        const tbody = document.getElementById('live-body');
+        const now = Date.now();
+        let html = "";
+        Object.keys(st).forEach(eid => {
+            const data = st[eid];
+            if (!data || eid === 'undefined') return;
+            if (now - (data.lastSeen || 0) > 20000) { db.ref(`supervisor/status/${eid}`).remove(); return; }
+            const acc = userMap[eid] || { name: 'Unregistered', am: '--' };
+            const badgeClass = data.currentAux === 'Productive' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-orange-500/20 text-orange-400';
+            html += `
+                <tr class="hover:bg-white/5 border-b border-white/5 transition-all">
+                    <td class="text-[#d4af37] font-bold">${eid}</td>
+                    <td class="uppercase font-bold text-white">${acc.name}</td>
+                    <td class="text-blue-400 font-bold">${data.lob || 'General'}</td>
+                    <td class="opacity-50 text-xs">${acc.am}</td>
+                    <td><span class="status-badge ${badgeClass}">${data.currentAux || 'Idle'}</span></td>
+                    <td class="font-mono text-[#d4af37]">${data.timer || '00:00:00'}</td>
+                    <td><button onclick="remoteCmd('${eid}','forceLogout')" class="text-red-500 p-2"><i class="fas fa-power-off"></i></button></td>
+                </tr>`;
+        });
+        tbody.innerHTML = html || '<tr><td colspan="7" class="text-center p-20 opacity-20">Scanning Floor...</td></tr>';
+    }
+
+    // --- HISTORICAL ARCHIVE (WITH LOB) ---
+    async function pullMasterLogs() {
+        const viewType = document.getElementById('log-view-type').value;
+        const tbody = document.getElementById('master-body');
+        const thead = document.getElementById('master-thead');
+        const fId = document.getElementById('filter-eid').value.toLowerCase();
+        const fDate = document.getElementById('filter-date').value;
+        
+        db.ref('enterprise_vFinal').once('value', snap => {
+            const data = snap.val();
+            if(!data) { tbody.innerHTML = "<tr><td colspan='8' class='text-center p-10 opacity-25 italic'>No Historical Data Found</td></tr>"; return; }
+            
+            if(viewType === 'raw') {
+                thead.innerHTML = `<tr><th>Date</th><th>ID</th><th>Name</th><th>LOB</th><th>Aux</th><th>Start</th><th>End</th><th>Duration</th></tr>`;
+                let rows = "";
+                Object.keys(data).forEach(eid => {
+                    if(fId && !eid.toLowerCase().includes(fId)) return;
+                    Object.values(data[eid]).forEach(l => {
+                        if(fDate && l.date !== fDate) return;
+                        rows += `<tr>
+                            <td>${l.date}</td><td class="text-[#d4af37] font-bold">${eid}</td>
+                            <td class="uppercase font-bold">${userMap[eid]?.name || 'Unknown'}</td>
+                            <td class="text-blue-400 font-bold text-[11px]">${l.lob || 'General'}</td>
+                            <td>${l.auxName}</td><td>${l.start}</td><td>${l.end || '--'}</td>
+                            <td class="text-emerald-500 font-mono">${l.duration || '00:00:00'}</td>
+                        </tr>`;
+                    });
+                });
+                tbody.innerHTML = rows;
+            } else {
+                thead.innerHTML = `<tr><th>Date</th><th>ID</th><th>Name</th><th>Active LOB</th><th>Prod Time</th><th>AUX Time</th><th>Total</th></tr>`;
+                let summary = {};
+                Object.keys(data).forEach(eid => {
+                    if(fId && !eid.toLowerCase().includes(fId)) return;
+                    Object.values(data[eid]).forEach(l => {
+                        if(fDate && l.date !== fDate) return;
+                        const k = `${l.date}_${eid}`;
+                        if(!summary[k]) summary[k] = { date: l.date, eid: eid, prod: 0, aux: 0, lastLOB: 'General' };
+                        const sec = durationToSeconds(l.duration);
+                        if(l.auxName === 'Productive') summary[k].prod += sec; else summary[k].aux += sec;
+                        if(l.lob) summary[k].lastLOB = l.lob; 
+                    });
+                });
+                tbody.innerHTML = Object.values(summary).map(s => `
+                    <tr>
+                        <td>${s.date}</td><td class="text-[#d4af37] font-bold">${s.eid}</td>
+                        <td class="uppercase font-bold">${userMap[s.eid]?.name || 'Unknown'}</td>
+                        <td class="text-blue-400 font-bold text-[11px]">${s.lastLOB}</td>
+                        <td class="text-emerald-400 font-bold">${secondsToHms(s.prod)}</td>
+                        <td class="text-orange-400">${secondsToHms(s.aux)}</td>
+                        <td>${secondsToHms(s.prod + s.aux)}</td>
+                    </tr>`).join("");
+            }
+        });
+    }
+
+    // --- DIRECTORY ---
+    function fetchUserList() {
+        db.ref('supervisor/accounts').once('value', snap => {
+            const tb = document.getElementById('user-list-body');
+            tb.innerHTML = "";
+            snap.forEach(c => {
+                tb.innerHTML += `<tr class="border-b border-white/5">
+                    <td class="text-[#d4af37] py-3">${c.key}</td>
+                    <td class="font-bold uppercase text-white">${c.val().name}</td>
+                    <td class="text-xs opacity-60">${c.val().am}</td>
+                    <td class="text-right"><button onclick="purgeUser('${c.key}')" class="text-red-500 hover:text-red-400 font-bold text-[10px]">DELETE</button></td>
+                </tr>`;
+            });
+        });
+    }
+
+    function quickAddUser() {
+        const id = document.getElementById('q-id').value;
+        if(!id) return;
+        db.ref('supervisor/accounts/'+id).set({
+            name: document.getElementById('q-name').value,
+            am: document.getElementById('q-am').value,
+            password: document.getElementById('q-pass').value
+        }).then(() => { fetchUserList(); alert("User Registered Successfully"); });
+    }
+
+    function purgeUser(id) { if(confirm("Permanently Remove User?")) db.ref('supervisor/accounts/'+id).remove().then(()=>fetchUserList()); }
+
+    // --- UTILITIES ---
+    function durationToSeconds(hms) { if(!hms || !hms.includes(':')) return 0; const p = hms.split(':'); return (parseInt(p[0]) * 3600) + (parseInt(p[1]) * 60) + (parseInt(p[2] || 0)); }
+    function secondsToHms(d) { const h = Math.floor(d / 3600).toString().padStart(2, '0'); const m = Math.floor(d % 3600 / 60).toString().padStart(2, '0'); const s = Math.floor(d % 3600 % 60).toString().padStart(2, '0'); return `${h}:${m}:${s}`; }
+    function remoteCmd(eid, act) { db.ref(`supervisor/commands/${eid}`).set({ action: act, timestamp: Date.now() }); alert("Kill Command Sent"); }
+    function manualCleanUp() { if(confirm("Wipe Live Feed?")) db.ref('supervisor/status').set(null); }
+
+    function showSection(id) { 
+        document.querySelectorAll('.section-panel').forEach(s => s.classList.add('hidden')); 
+        document.getElementById(id).classList.remove('hidden'); 
+        document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active')); 
+        document.getElementById('nav-' + id).classList.add('active'); 
+        if(id === 'master-reps') pullMasterLogs();
+        if(id === 'roster-ctrl') fetchUserList();
+    }
+
+    function startTime() { 
+        document.getElementById('sync-timer').innerText = new Date().toLocaleTimeString(); 
+        setTimeout(startTime, 1000); 
+    }
+
+    function exportTableToCSV(tid) {
+        let csv = []; const rows = document.querySelectorAll(`#${tid} tr`);
+        rows.forEach(r => { let rowData = []; r.querySelectorAll("th, td").forEach(c => rowData.push('"' + c.innerText + '"')); csv.push(rowData.join(",")); });
+        const blob = new Blob([csv.join("\n")], { type: 'text/csv' });
+        const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `RTMS_Report_${new Date().toISOString().slice(0,10)}.csv`; link.click();
+    }
+</script>
+</body>
+</html>

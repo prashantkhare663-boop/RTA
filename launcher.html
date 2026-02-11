@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Time Monitoring | Portal</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    background: linear-gradient(135deg, #020617, #0f172a);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    height: 70px;
+    background: #020617;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: 1px;
+  }
+
+  header span {
+    color: #38bdf8;
+  }
+
+  header .designer {
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: right;
+  }
+
+  /* MAIN */
+  main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .container {
+    background: #020617;
+    border: 1px solid #1e293b;
+    padding: 50px;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 800px;
+    text-align: center;
+  }
+
+  .container h2 {
+    margin-top: 0;
+    font-size: 28px;
+    letter-spacing: 1px;
+  }
+
+  .container p {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 40px;
+  }
+
+  .buttons {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    width: 260px;
+    height: 180px;
+    background: #020617;
+    border: 2px solid #334155;
+    border-radius: 18px;
+    cursor: pointer;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: 0.25s;
+  }
+
+  .btn i {
+    font-size: 50px;
+    margin-bottom: 15px;
+  }
+
+  .btn.user i { color: #38bdf8; }
+  .btn.admin i { color: #fbbf24; }
+
+  .btn:hover {
+    transform: scale(1.05);
+    border-color: #38bdf8;
+    background: #020617;
+  }
+
+  .btn.admin:hover {
+    border-color: #fbbf24;
+  }
+
+  .btn h3 {
+    margin: 5px 0;
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+
+  .btn span {
+    font-size: 11px;
+    color: #94a3b8;
+    letter-spacing: 2px;
+  }
+
+  /* FOOTER */
+  footer {
+    height: 35px;
+    text-align: center;
+    font-size: 10px;
+    color: #64748b;
+    border-top: 1px solid #1e293b;
+    line-height: 35px;
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Real Time <span>Monitoring</span></h1>
+  <div class="designer">
+    Designed by<br><strong>Prashant Khare</strong>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <h2>Select Access Mode</h2>
+    <p>Choose User or Admin to continue</p>
+
+    <div class="buttons">
+      <div class="btn user" onclick="openUser()">
+        <i class="fas fa-user"></i>
+        <h3>User</h3>
+        <span>Operations Login</span>
+      </div>
+
+      <div class="btn admin" onclick="openAdmin()">
+        <i class="fas fa-user-shield"></i>
+        <h3>Admin</h3>
+        <span>Supervisor Panel</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  RTMS © 2026 | Secure Enterprise Portal
+</footer>
+
+<script>
+  function openUser() {
+    window.location.href = "User.html";
+  }
+
+  function openAdmin() {
+    window.location.href = "Admin.html";
+  }
+</script>
+
+</body>
+</html>

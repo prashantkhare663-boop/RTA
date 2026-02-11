@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise T&M Pro | v17.2 Platinum Edition</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+
+        :root { 
+            --accent: #dc2626; 
+            --bg: #09090b; 
+            --card-bg: rgba(24, 24, 27, 0.85);
+            --gold: #fbbf24;
+        }
+
+        /* EXE COMPATIBILITY: Disable text selection and dragging to feel like a real App */
+        * {
+            user-select: none;
+            -webkit-user-drag: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Allow selection only for inputs */
+        input, select, textarea {
+            user-select: text !important;
+        }
+
+        body { 
+            background: var(--bg);
+            color: #f8fafc; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            overflow: hidden; 
+            opacity: 0; 
+            transition: opacity 0.8s ease;
+            height: 100vh;
+            width: 100vw;
+            margin: 0;
+        }
+
+        .tech-bg {
+            position: fixed; inset: 0; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #450a0a 0%, #09090b 100%);
+            overflow: hidden;
+        }
+        .tech-bg::after {
+            content: ""; position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(220, 38, 38, 0.05) 1px, transparent 1px), 
+                              linear-gradient(90deg, rgba(220, 38, 38, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .glass { 
+            background: var(--card-bg); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid rgba(220, 38, 38, 0.2); 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+        }
+
+        .btn-3d { 
+            border-bottom: 4px solid rgba(0,0,0,0.5); 
+            transition: all 0.1s ease; 
+        }
+        .btn-3d:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+        .active-aux { 
+            background: var(--accent) !important; 
+            color: #fff !important;
+            box-shadow: 0 0 25px rgba(220, 38, 38, 0.4);
+            border-color: var(--gold) !important;
+        }
+
+        .aux-card { 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            height: 90px; transition: 0.2s;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        .ring-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23dc2626'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+        }
+
+        /* Scrollbar customization for EXE table views */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #dc2626; border-radius: 10px; }
+    </style>
+</head>
+<body onload="initApp()">
+
+<div class="tech-bg"></div>
+
+<div id="login-page" class="h-screen flex items-center justify-center">
+    <div class="glass p-12 rounded-[40px] w-[420px] text-center border-t-2 border-red-600">
+        <div class="mb-6">
+            <i class="fas fa-user-shield text-5xl text-red-500 mb-4"></i>
+            <h1 class="text-4xl font-extrabold text-white tracking-tighter uppercase">T&M <span class="text-red-500 italic">PRO</span></h1>
+            <p class="text-[10px] text-red-500/60 font-bold uppercase tracking-[0.4em] mt-2">Enterprise Platinum v17.2</p>
+            <p class="text-[9px] text-yellow-500 font-black uppercase tracking-[0.3em] mt-3 animate-pulse">Designed by Prashant Khare</p>
+        </div>
+        <div class="space-y-4 my-10">
+            <input type="text" id="empId" placeholder="EMPLOYEE ID" class="w-full bg-black/50 p-4 rounded-2xl border border-white/10 outline-none text-center font-mono text-red-400 placeholder:text-zinc-700">
+            <input type="password" id="pass" placeholder="PASSWORD" class="w-full bg-black/50 p-4 rounded-2xl border border-white/10 outline-none text-center text-red-400 placeholder:text-zinc-700">
+        </div>
+        <button onclick="handleLogin()" class="btn-3d w-full bg-red-700 hover:bg-red-600 text-white py-5 rounded-2xl font-black uppercase tracking-widest">Authenticate System</button>
+    </div>
+</div>
+
+<div id="aux-page" class="h-screen flex flex-col hidden">
+    <header class="h-20 glass flex justify-between items-center px-10 border-b border-red-600/20">
+        <div class="flex items-center gap-4">
+            <div class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></div>
+            <div class="flex flex-col">
+                <h2 class="font-black text-white text-xl leading-none uppercase tracking-tight">Operations <span class="text-red-500">Terminal</span></h2>
+                <span class="text-[10px] font-bold text-blue-400 uppercase tracking-widest italic" id="status-text">Encrypted Link Active</span>
+            </div>
+        </div>
+        <div class="hidden md:block text-center">
+            <p class="text-[10px] text-white font-black uppercase" id="display-name">Prashant Khare</p>
+        </div>
+        <button onclick="location.reload()" class="group flex items-center gap-3 bg-red-950/30 px-4 py-2 rounded-xl border border-red-600/40 hover:bg-red-600 transition-all">
+            <i class="fas fa-power-off text-red-500 group-hover:text-white"></i>
+        </button>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <aside class="w-24 glass flex flex-col items-center py-10 gap-10 border-r border-red-600/10">
+            <button onclick="openWindow('profile-win')" class="hover:scale-110"><i class="fas fa-id-badge text-2xl text-zinc-500 hover:text-red-500"></i></button>
+            <button onclick="openWindow('report-win')" class="hover:scale-110"><i class="fas fa-history text-2xl text-zinc-500 hover:text-red-500"></i></button>
+        </aside>
+
+        <main class="flex-1 p-8 grid grid-cols-12 gap-8 bg-black/40 relative">
+            <div class="col-span-8 space-y-8">
+                <div class="glass p-10 rounded-[40px] flex flex-col items-center border-b-4 border-red-600/30">
+                    <div class="w-full max-w-xs mb-6">
+                        <label class="text-[9px] font-black text-red-500/60 uppercase tracking-[0.3em] block text-center mb-2">Select Line of Business</label>
+                        <select id="lob-select" class="w-full bg-black/60 text-white border border-red-600/30 rounded-xl px-4 py-3 text-xs font-bold uppercase outline-none focus:border-red-600 transition-all">
+                            <option value="GV2">GV2</option>
+                            <option value="EDM">EDM</option>
+                            <option value="Horizon">Horizon</option>
+                            <option value="Review">Review</option>
+                            <option value="CI Doc">CI Doc</option>
+                            <option value="AWB">AWB</option>
+                        </select>
+                    </div>
+
+                    <h3 id="main-timer" class="text-8xl font-black font-mono tracking-tighter text-white mb-4">00:00</h3>
+                    <p id="active-label" class="text-sm font-black text-red-500 uppercase tracking-[0.5em] mb-10 opacity-80">Productive</p>
+                    
+                    <div class="flex gap-6 w-full max-w-md">
+                        <button onclick="changeAux('Productive')" class="btn-3d flex-1 bg-zinc-100 py-5 rounded-2xl font-black uppercase text-sm text-black">Production</button>
+                        <button onclick="location.reload()" class="btn-3d flex-1 bg-red-900/20 py-5 rounded-2xl font-black uppercase text-sm text-red-500">Sign Out</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <button onclick="changeAux('Bio')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Bio"><i class="fas fa-restroom text-red-400"></i><span class="text-[11px] font-bold mt-2">BIO</span></button>
+                    <button onclick="changeAux('Tea')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Tea"><i class="fas fa-coffee text-yellow-600"></i><span class="text-[11px] font-bold mt-2">TEA</span></button>
+                    <button onclick="changeAux('Lunch')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Lunch"><i class="fas fa-utensils text-orange-600"></i><span class="text-[11px] font-bold mt-2">LUNCH</span></button>
+                    <button onclick="changeAux('Dinner')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Dinner"><i class="fas fa-drumstick-bite text-red-600"></i><span class="text-[11px] font-bold mt-2">DINNER</span></button>
+                    <button onclick="changeAux('Feedback')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Feedback"><i class="fas fa-clipboard-check text-red-400"></i><span class="text-[11px] font-bold mt-2">FEEDBACK</span></button>
+                    <button onclick="changeAux('Training')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Training"><i class="fas fa-graduation-cap text-amber-500"></i><span class="text-[11px] font-bold mt-2">TRAINING</span></button>
+                    <button onclick="changeAux('Huddle')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Huddle"><i class="fas fa-users text-yellow-500"></i><span class="text-[11px] font-bold mt-2">HUDDLE</span></button>
+                    <button onclick="changeAux('System Issue')" class="glass rounded-2xl btn-3d aux-card group" data-aux="System Issue"><i class="fas fa-exclamation-triangle text-zinc-400"></i><span class="text-[11px] font-bold mt-2">SYS ISSUE</span></button>
+                    <button onclick="changeAux('Token Issue')" class="glass rounded-2xl btn-3d aux-card group" data-aux="Token Issue"><i class="fas fa-key text-red-300"></i><span class="text-[11px] font-bold mt-2">TOKEN ISSUE</span></button>
+                </div>
+            </div>
+
+            <div class="col-span-4 flex flex-col">
+                <div class="glass p-8 rounded-[35px] flex flex-col justify-around items-center h-full border border-red-600/10">
+                    <div class="ring-container">
+                        <svg width="120" height="120">
+                            <circle stroke="rgba(255,255,255,0.05)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                            <circle id="prod-ring" stroke="#22c55e" stroke-width="8" stroke-dasharray="314.159" stroke-dashoffset="314.159" stroke-linecap="round" fill="transparent" r="50" cx="60" cy="60" class="progress-ring__circle"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="prod-perc" class="text-xl font-black text-white">0%</span>
+                        </div>
+                        <p class="text-[9px] font-black text-zinc-500 uppercase tracking-widest mt-3">Production</p>
+                    </div>
+                    <div class="w-full h-[1px] bg-white/5 my-4"></div>
+                    <div class="ring-container">
+                        <svg width="120" height="120">
+                            <circle stroke="rgba(255,255,255,0.05)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                            <circle id="break-ring" stroke="#ef4444" stroke-width="8" stroke-dasharray="314.159" stroke-dashoffset="314.159" stroke-linecap="round" fill="transparent" r="50" cx="60" cy="60" class="progress-ring__circle"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="break-perc" class="text-xl font-black text-white">0%</span>
+                        </div>
+                        <p class="text-[9px] font-black text-zinc-500 uppercase tracking-widest mt-3">Break Usage</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div id="report-win" class="fixed inset-0 bg-black/95 z-[100] hidden items-center justify-center p-10">
+    <div class="glass w-full max-w-5xl p-10 rounded-[40px] border border-red-600/30">
+        <div class="flex justify-between items-center mb-10">
+            <h2 class="text-3xl font-black text-white uppercase tracking-tighter">Session <span class="text-red-600">Logs</span></h2>
+            <button onclick="closeWindow('report-win')" class="text-zinc-500 hover:text-white text-4xl">&times;</button>
+        </div>
+        <div class="overflow-x-auto max-h-[60vh]">
+            <table class="w-full text-sm text-left font-mono">
+                <thead class="bg-red-950/40 text-red-500 uppercase text-xs sticky top-0">
+                    <tr><th class="p-5">Date</th><th class="p-5">Metric</th><th class="p-5">LOB</th><th class="p-5">Init</th><th class="p-5">Term</th><th class="p-5">Duration</th></tr>
+                </thead>
+                <tbody id="master-log-body" class="divide-y divide-white/5"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="profile-win" class="fixed inset-0 bg-black/95 z-[100] hidden items-center justify-center">
+    <div class="glass max-w-sm p-12 rounded-[40px] text-center relative border-t-4 border-red-600">
+        <button onclick="closeWindow('profile-win')" class="absolute top-6 right-8 text-2xl text-zinc-500">&times;</button>
+        <div id="profile-details" class="space-y-3 text-left"></div>
+    </div>
+</div>
+
+<div id="lock-overlay" class="fixed inset-0 bg-black z-[9999] flex flex-col items-center justify-center hidden text-center p-12">
+    <h1 class="text-5xl font-black text-red-600 uppercase tracking-tighter">Terminal Locked</h1>
+</div>
+
+<script>
+    // EXE COMPATIBILITY: Use relative protocol for database connection
+    const firebaseConfig = { 
+        apiKey: "AIzaSyDZTs3yulLHfD5JWGY9p1dg5zYPsa9c4FY", 
+        databaseURL: "https://test-692d0-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+
+    let db;
+    let empId = "", agentName = "", currentAux = "Productive", auxSeconds = 0, engineRunning = false;
+    let localHistory = [];
+    let totalSessionSecs = 0;
+    let prodSecs = 0;
+    let breakSecs = 0;
+
+    const usedSecs = { "Bio": 0, "Tea": 0, "Lunch": 0, "Dinner": 0, "Feedback": 0, "Training": 0, "Huddle": 0, "System Issue": 0, "Token Issue": 0 };
+
+    function initApp() {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        document.body.style.opacity = "1";
+    }
+
+    function handleLogin() {
+        const id = document.getElementById('empId').value.trim();
+        const pass = document.getElementById('pass').value.trim();
+        if(!id) return;
+        db.ref('supervisor/accounts/' + id).once('value', snap => {
+            const u = snap.val();
+            if(u && String(u.password) === String(pass)) {
+                empId = id; agentName = u.name;
+                document.getElementById('display-name').innerText = agentName;
+                document.getElementById('profile-details').innerHTML = `<div class='p-4 text-zinc-400 font-mono text-xs space-y-2'><div>NAME: <span class='text-white'>${agentName}</span></div><div>ID: <span class='text-white'>${empId}</span></div></div>`;
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('aux-page').classList.remove('hidden');
+                startEngine(); listenForRemote();
+            } else alert("INVALID ACCESS");
+        });
+    }
+
+    function startEngine() {
+        engineRunning = true;
+        const tick = () => {
+            if(!engineRunning) return;
+            auxSeconds++; 
+            totalSessionSecs++;
+            if (currentAux === "Productive") prodSecs++;
+            else {
+                breakSecs++;
+                if (usedSecs[currentAux] !== undefined) usedSecs[currentAux]++;
+            }
+            updateUI();
+            
+            // Sync with Live Floor including LOB
+            db.ref(`supervisor/status/${empId}`).update({ 
+                currentAux, 
+                timer: formatTime(auxSeconds), 
+                lob: document.getElementById('lob-select').value,
+                state: "online", 
+                lastSeen: firebase.database.ServerValue.TIMESTAMP 
+            });
+            setTimeout(tick, 1000);
+        };
+        tick();
+    }
+
+    function changeAux(n) {
+        if(n === currentAux) return;
+        const selectedLob = document.getElementById('lob-select').value;
+        const entry = { 
+            date: new Date().toLocaleDateString('en-GB'), 
+            auxName: currentAux, 
+            lob: selectedLob,
+            start: new Date().toLocaleTimeString(), 
+            end: new Date().toLocaleTimeString(), 
+            duration: formatTime(auxSeconds) 
+        };
+        
+        db.ref(`enterprise_vFinal/${empId}`).push(entry);
+        localHistory.push(entry); 
+        renderLogs();
+        
+        currentAux = n; 
+        auxSeconds = 0;
+        document.getElementById('active-label').innerText = n;
+        document.querySelectorAll('.aux-card').forEach(c => c.classList.toggle('active-aux', c.dataset.aux === n));
+    }
+
+    function setProgress(id, percent, ringId) {
+        const circle = document.getElementById(ringId);
+        const radius = circle.r.baseVal.value;
+        const circumference = radius * 2 * Math.PI;
+        const offset = circumference - (percent / 100 * circumference);
+        circle.style.strokeDashoffset = offset;
+        document.getElementById(id).innerText = Math.round(percent) + "%";
+    }
+
+    function updateUI() {
+        document.getElementById('main-timer').innerText = formatTime(auxSeconds);
+        const prodPerc = totalSessionSecs > 0 ? (prodSecs / totalSessionSecs) * 100 : 0;
+        const breakPerc = totalSessionSecs > 0 ? (breakSecs / totalSessionSecs) * 100 : 0;
+        setProgress('prod-perc', prodPerc, 'prod-ring');
+        setProgress('break-perc', breakPerc, 'break-ring');
+    }
+
+    function renderLogs() {
+        document.getElementById('master-log-body').innerHTML = localHistory.map(l => `
+            <tr>
+                <td class="p-5 opacity-60">${l.date}</td>
+                <td class="p-5 text-red-500 uppercase">${l.auxName}</td>
+                <td class="p-5 text-blue-400 font-bold">${l.lob}</td>
+                <td class="p-5 opacity-60">${l.start}</td>
+                <td class="p-5 opacity-60">${l.end}</td>
+                <td class="p-5 text-yellow-500">${l.duration}</td>
+            </tr>
+        `).reverse().join('');
+    }
+
+    function openWindow(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeWindow(id) { document.getElementById(id).style.display = 'none'; }
+    
+    function listenForRemote() {
+        db.ref(`supervisor/commands/${empId}`).on('value', snap => {
+            const cmd = snap.val(); if(!cmd) return;
+            if(cmd.action === "forceLogout") { document.getElementById('lock-overlay').classList.remove('hidden'); engineRunning = false; }
+            if(cmd.action === "changeAux") changeAux(cmd.targetAux);
+            db.ref(`supervisor/commands/${empId}`).remove();
+        });
+    }
+
+    function formatTime(s) { 
+        const mins = Math.floor(s/60).toString().padStart(2,'0');
+        const secs = (s%60).toString().padStart(2,'0');
+        return `${mins}:${secs}`; 
+    }
+</script>
+
+</body>
+</html>
